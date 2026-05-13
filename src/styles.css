@@ -1,0 +1,162 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(40, 88, 166, 0.35), transparent 35%),
+    linear-gradient(180deg, #081120 0%, #0d1728 52%, #071019 100%);
+  color: #e7edf7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.shell {
+  min-height: 100vh;
+  padding: 32px 16px;
+}
+
+.panel {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid rgba(179, 205, 255, 0.18);
+  border-radius: 28px;
+  background: rgba(7, 16, 25, 0.76);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+}
+
+.eyebrow,
+.cardLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #7fb6ff;
+  font-size: 0.78rem;
+}
+
+h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(2.3rem, 6vw, 4.8rem);
+  line-height: 0.95;
+  max-width: 9ch;
+}
+
+.intro {
+  max-width: 640px;
+  color: #b4c3da;
+  font-size: 1.05rem;
+}
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  margin: 28px 0 32px;
+}
+
+.searchInput,
+.primaryButton,
+.secondaryButton,
+.heroCard,
+.infoCard,
+.errorBox {
+  border-radius: 18px;
+  border: 1px solid rgba(179, 205, 255, 0.14);
+}
+
+.searchInput {
+  padding: 16px 18px;
+  background: rgba(9, 20, 34, 0.95);
+  color: #f7faff;
+}
+
+.primaryButton,
+.secondaryButton {
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: transform 160ms ease, opacity 160ms ease, background 160ms ease;
+}
+
+.primaryButton {
+  background: linear-gradient(135deg, #6bc3ff 0%, #2d71ff 100%);
+  color: #041222;
+  font-weight: 700;
+}
+
+.secondaryButton {
+  background: rgba(16, 31, 50, 0.96);
+  color: #d9e5f7;
+}
+
+.primaryButton:hover,
+.secondaryButton:hover {
+  transform: translateY(-1px);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.errorBox {
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  background: rgba(121, 24, 24, 0.35);
+  color: #ffd3d3;
+}
+
+.results {
+  display: grid;
+  gap: 18px;
+}
+
+.heroCard {
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(14, 28, 48, 0.98), rgba(20, 49, 94, 0.82));
+}
+
+.heroCard strong,
+.infoCard strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 1.15rem;
+}
+
+.heroCard p {
+  margin: 8px 0 0;
+  color: #b8c7dd;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.infoCard {
+  padding: 18px;
+  background: rgba(10, 20, 33, 0.9);
+}
+
+@media (max-width: 760px) {
+  .panel {
+    padding: 22px;
+  }
+
+  .search {
+    grid-template-columns: 1fr;
+  }
+}
