@@ -1,4 +1,5 @@
-import {FormEvent, useState} from 'react';
+import {FormEvent, ReactNode, useEffect, useMemo, useState} from 'react';
+import {Copy, Globe, Search} from 'lucide-react';
 
 type GeoResult = {
   query: string;
@@ -15,13 +16,44 @@ type GeoResult = {
   as: string;
 };
 
-const emptyValue = 'Not available';
+const defaultIp = '149.22.84.162';
+const emptyValue = '--';
 
 export default function App() {
-  const [ip, setIp] = useState('');
+  const [ip, setIp] = useState(defaultIp);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<GeoResult | null>(null);
+  const [copyMessage, setCopyMessage] = useState('');
+
+  useEffect(() => {
+    void lookup(defaultIp);
+  }, []);
+
+  useEffect(() => {
+    if (!copyMessage) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => setCopyMessage(''), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [copyMessage]);
+
+  const googleMapsUrl = useMemo(() => {
+    if (!result) {
+      return '';
+    }
+
+    return `https://www.google.com/maps?q=${result.lat},${result.lon}`;
+  }, [result]);
+
+  const embedUrl = useMemo(() => {
+    if (!result) {
+      return '';
+    }
+
+    return `https://maps.google.com/maps?q=${result.lat},${result.lon}&z=10&output=embed`;
+  }, [result]);
 
   async function lookup(target: string) {
     setLoading(true);
@@ -36,6 +68,7 @@ export default function App() {
       }
 
       setResult(data);
+      setIp(data.query || target);
     } catch (err) {
       setResult(null);
       setError(err instanceof Error ? err.message : 'Unexpected error.');
@@ -49,75 +82,148 @@ export default function App() {
     void lookup(ip.trim());
   }
 
-  return (
-    <main className="shell">
-      <section className="panel">
-        <p className="eyebrow">IP GEOLOCATION TOOL</p>
-        <h1>Track an IP address in seconds.</h1>
-        <p className="intro">
-          Look up geolocation, network provider, timezone, and map coordinates from a single
-          search.
-        </p>
+  async function handleCopy() {
+    if (!result) {
+      return;
+    }
 
-        <form className="search" onSubmit={handleSubmit}>
-          <input
-            aria-label="IP address"
-            autoComplete="off"
-            className="searchInput"
-            onChange={(event) => setIp(event.target.value)}
-            placeholder="Enter IPv4 or IPv6 address"
-            value={ip}
-          />
-          <button className="primaryButton" disabled={loading} type="submit">
-            {loading ? 'Looking up...' : 'Locate IP'}
-          </button>
+    const lines = [
+      `IP: ${result.query}`,
+      `Country: ${result.country} ${result.countryCode}`,
+      `City: ${result.city}`,
+      `Region: ${result.regionName}`,
+      `PostalCode: ${result.zip}`,
+      `Coordinates: ${result.lat.toFixed(4)}, ${result.lon.toFixed(4)}`,
+      `Timezone: ${result.timezone}`,
+      `ISP: ${result.isp}`,
+      `Organization: ${result.org}`,
+      `ASN: ${result.as}`,
+      `Google Maps: ${googleMapsUrl}`,
+    ];
+
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setCopyMessage('Copied');
+  }
+
+  return (
+    <div className="appShell">
+      <header className="topBar">
+        <span>IP GEOLOCATION TOOL</span>
+      </header>
+
+      <main className="content">
+        <section className="titleRow">
+          <div className="titleIcon">
+            <Globe size={30} strokeWidth={2.1} />
+          </div>
+          <h1>IP GEOLOCATION TOOL</h1>
+        </section>
+
+        <form className="searchPanel" onSubmit={handleSubmit}>
+          <div className="searchField">
+            <Search className="searchIcon" size={24} strokeWidth={2} />
+            <input
+              aria-label="IP address"
+              autoComplete="off"
+              className="searchInput"
+              onChange={(event) => setIp(event.target.value)}
+              placeholder="Enter IPv4 or IPv6 address"
+              value={ip}
+            />
+          </div>
           <button
-            className="secondaryButton"
+            className="ghostButton"
             disabled={loading}
             onClick={() => void lookup('auto')}
             type="button"
           >
-            Use my IP
+            Auto-Detect
+          </button>
+          <button className="primaryButton" disabled={loading} type="submit">
+            {loading ? 'Locating...' : 'Locate IP'}
           </button>
         </form>
 
         {error ? <p className="errorBox">{error}</p> : null}
 
-        <section className="results">
-          <article className="heroCard">
-            <span className="cardLabel">Current Result</span>
-            <strong>{result?.query || 'No IP searched yet'}</strong>
-            <p>{result ? `${result.city}, ${result.country}` : 'Run a lookup to see live data.'}</p>
-          </article>
+        <section className="reportCard">
+          <div className="reportHeader">
+            <div>
+              <p className="reportEyebrow">NETWORK REPORT</p>
+              <h2>{result?.query || emptyValue}</h2>
+            </div>
 
-          <div className="grid">
-            <InfoCard label="Country" value={result?.country} />
-            <InfoCard label="Region" value={result?.regionName} />
-            <InfoCard label="City" value={result?.city} />
-            <InfoCard label="Postal Code" value={result?.zip} />
-            <InfoCard label="Timezone" value={result?.timezone} />
-            <InfoCard label="ISP" value={result?.isp} />
-            <InfoCard label="Organization" value={result?.org} />
-            <InfoCard label="ASN" value={result?.as} />
-            <InfoCard
+            <button className="copyButton" disabled={!result} onClick={() => void handleCopy()} type="button">
+              <Copy size={20} strokeWidth={2} />
+              {copyMessage || 'Copy Result'}
+            </button>
+          </div>
+
+          <div className="divider" />
+
+          <div className="reportGrid">
+            <DataRow label="Country" value={result ? `${result.countryCode} ${result.country}` : undefined} />
+            <DataRow label="City" value={result?.city} />
+            <DataRow label="Region" value={result?.regionName} />
+            <DataRow label="PostalCode" value={result?.zip} />
+            <DataRow
+              accent
               label="Coordinates"
+              value={result ? `${result.lat.toFixed(4)}, ${result.lon.toFixed(4)}` : undefined}
+            />
+            <DataRow label="Timezone" value={result?.timezone} />
+            <DataRow label="ISP" value={result?.isp} />
+            <DataRow label="Organization" value={result?.org} />
+            <DataRow label="ASN" value={result?.as} />
+            <DataRow
+              accent
+              label="Google Maps"
               value={
-                result ? `${result.lat.toFixed(4)}, ${result.lon.toFixed(4)}` : undefined
+                result ? (
+                  <a className="reportLink" href={googleMapsUrl} rel="noreferrer" target="_blank">
+                    {googleMapsUrl}
+                  </a>
+                ) : undefined
               }
             />
-            <InfoCard label="Country Code" value={result?.countryCode} />
           </div>
         </section>
-      </section>
-    </main>
+
+        <section className="mapCard" aria-label="Map preview">
+          {embedUrl ? (
+            <div className="mapFrame">
+              <iframe
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                src={embedUrl}
+                title="Location map"
+              />
+              <div className="mapOverlay" />
+            </div>
+          ) : (
+            <div className="mapPlaceholder">Map preview will appear after a successful lookup.</div>
+          )}
+        </section>
+
+        <footer className="footerNote">POWERED BY GEOLOCATION API • NETWORK INTELLIGENCE V1.0</footer>
+      </main>
+    </div>
   );
 }
 
-function InfoCard({label, value}: {label: string; value?: string}) {
+function DataRow({
+  accent = false,
+  label,
+  value,
+}: {
+  accent?: boolean;
+  label: string;
+  value?: ReactNode;
+}) {
   return (
-    <article className="infoCard">
-      <span className="cardLabel">{label}</span>
-      <strong>{value || emptyValue}</strong>
-    </article>
+    <div className="dataRow">
+      <span className="dataLabel">{label}:</span>
+      <span className={accent ? 'dataValue accentValue' : 'dataValue'}>{value || emptyValue}</span>
+    </div>
   );
 }
